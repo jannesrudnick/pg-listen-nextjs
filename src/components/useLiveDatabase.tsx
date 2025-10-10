@@ -25,8 +25,8 @@ export const useLiveDatabase = ({ sessionId, channel = 'row_changes', onMessage 
       }
     };
 
-    eventSource.onerror = () => {
-      console.log('error while fetching events');
+    eventSource.onerror = (e) => {
+      console.log('error while fetching events', e);
     };
 
     eventSource.onopen = () => {
@@ -34,7 +34,7 @@ export const useLiveDatabase = ({ sessionId, channel = 'row_changes', onMessage 
     };
 
     return () => {
-      console.log('closing event source');
+      console.log('closing event source because component is unmounted');
       eventSource.close();
     };
   }, [sessionId, channel, onMessage]);

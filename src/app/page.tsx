@@ -1,6 +1,6 @@
 'use client';
 import { useLiveDatabase } from "@/components/useLiveDatabase";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 export default function Test() {
@@ -8,9 +8,10 @@ export default function Test() {
   const sessionId = searchParams.get("sessionId") || "1";
   const [events, setEvents] = useState<string[]>([]);
 
-  useLiveDatabase({ sessionId, channel: "test_channel", onMessage: (data) => {
+  const onMessage = useCallback((data: any) => {
     setEvents(prev => [...prev, JSON.stringify(data)]);
-  }});
+  }, [])
+  useLiveDatabase({ sessionId, channel: "test_channel", onMessage });
 
   return ( 
     <div className="mt-4 p-4">
