@@ -10,11 +10,6 @@ type PgListenConfig = {
   ssl?: boolean | object;
 };
 
-declare global {
-  // eslint-disable-next-line no-var
-  var __pg_listen_subscriber__: Subscriber | undefined;
-}
-
 function getConfig(): PgListenConfig {
   return {
     host: ensure(process.env.DB_HOST),
@@ -25,36 +20,20 @@ function getConfig(): PgListenConfig {
   };
 }
 
-export function getSubscriber(): Subscriber {
-  if (!global.__pg_listen_subscriber__) {
-    const subscriber = createSubscriber(getConfig());
-
-    subscriber.events.on("error", (err) => {
-      console.error("pg-listen fatal error:", err);
-    });
-
-    global.__pg_listen_subscriber__ = subscriber;
-    console.log('created pg-listen subscriber');
-  }
-  console.log('returning pg-listen subscriber');
-  return global.__pg_listen_subscriber__!;
-}
-
-export async function ensureConnectedAndListening(channel: string): Promise<Subscriber> {
-  const subscriber = getSubscriber();
-  try {
+let subscriber: Subscriber | undefined;
+export async function getSubscriber(): Promise<Subscriber> {
+  if (!subscriber) {
+    console.log('creating pg-listen subscriber');
+    subscriber = createSubscriber(getConfig());
     await subscriber.connect();
-  } catch (e) {
-    // connect may throw if already connected; pg-listen is idempotent enough but we guard anyway
-    // console.error('pg-listen connect error:', e);
+  } else {
+    console.log('using existing pg-listen subscriber');
   }
 
-  // only listen to the channel if it's not already listening
-  if (!subscriber.getSubscribedChannels().includes(channel)) {
-    await subscriber.listenTo(channel);
-    console.log('listening to channel', channel);
-  }
+  subscriber.events.on("error", (err) => {
+    console.error("pg-listen fatal error:", err);
+  });
+
   return subscriber;
 }
-
 
